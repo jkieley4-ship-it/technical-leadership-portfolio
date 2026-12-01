@@ -1,0 +1,947 @@
+openapi: '3.2.0'
+info:
+  title: Example Bank Merchant Onboarding API
+  version: '1.1.0'
+  description: >
+    API for onboarding merchants to Example Bank's payment platform.
+    Merchants create an application, upload supporting documents, and submit
+    for bank validation. All requests require a Bearer token. POSTs that
+    create or start a workflow require an Idempotency-Key header.
+
+    **Changelog v1.1.0:** Added optional `website_url` field to the business
+    object (backward-compatible addition).
+
+servers:
+  - url: https://api.examplebank.com
+    description: Production
+  - url: https://sandbox.api.examplebank.com
+    description: Sandbox
+
+security:
+  - bearerAuth: []
+
+paths:
+
+  /v1/merchant-applications:
+
+    get:
+      summary: List applications
+      description: >
+        Returns a paginated list of merchant applications. A merchant token
+        sees only their own applications; an operations token sees all of them.
+        Results are cursor-paginated - pass next_cursor back as the cursor
+        query parameter to fetch the next page.
+      operationId: listMerchantApplications
+      tags:
+        - Applications
+      parameters:
+        - name: status
+          in: query
+          description: Filter by application status
+          required: false
+          schema:
+            $ref: '#/components/schemas/ApplicationStatus'
+        - name: limit
+          in: query
+          description: Number of results per page (1-100)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+            example: 20
+        - name: cursor
+          in: query
+          description: Opaque cursor returned by the previous page's next_cursor
+          required: false
+          schema:
+            type: string
+            example: eyJpZCI6ImFwcF8yV2Q1bkI4eVUxIn0
+        - name: scope
+          in: query
+          description: Scope of results to return. Operations tokens may pass 'all'.
+          required: false
+          schema:
+            type: string
+            enum: [mine, all]
+            default: mine
+      responses:
+        '200':
+          description: A page of application summaries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationListResponse'
+              examples:
+                default:
+                  summary: A page with two applications
+                  value:
+                    data:
+                      - id: app_8Kq2mZ4tR7
+                        status: draft
+                        legal_name: Sonoran Coffee Roasters LLC
+                        updated_at: '2026-11-20T14:32:00Z'
+                      - id: app_3Xp7nL2sQ9
+                        status: submitted
+                        legal_name: Desert Bloom Bakery Inc
+                        updated_at: '2026-11-19T09:15:00Z'
+                    has_more: false
+                    next_cursor: null
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      summary: Create an application
+      description: >
+        Creates a new draft merchant application with an empty requirements
+        checklist. Requires an Idempotency-Key.
+      operationId: createMerchantApplication
+      tags:
+        - Applications
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApplicationRequest'
+            example:
+              business:
+                legal_name: Sonoran Coffee Roasters LLC
+                dba_name: Sonoran Coffee
+                tax_id: '861236789'
+                business_type: llc
+                mcc: '5814'
+                website_url: 'https://www.sonorancoffee.example'
+                address:
+                  line1: 123 E Camelback Rd
+                  city: Phoenix
+                  state: AZ
+                  postal_code: '85016'
+                  country: US
+              owner:
+                name: Maria Lopez
+                email: maria@sonorancoffee.example
+                phone: '+16025550142'
+      responses:
+        '201':
+          description: Application created
+          headers:
+            Location:
+              description: URL of the newly created application
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+              examples:
+                default:
+                  summary: Newly created draft application
+                  value:
+                    id: app_8Kq2mZ4tR7
+                    status: draft
+                    status_reason: null
+                    business:
+                      legal_name: Sonoran Coffee Roasters LLC
+                      dba_name: Sonoran Coffee
+                      tax_id: '***-**-6789'
+                      business_type: llc
+                      mcc: '5814'
+                      website_url: 'https://www.sonorancoffee.example'
+                      address:
+                        line1: 123 E Camelback Rd
+                        city: Phoenix
+                        state: AZ
+                        postal_code: '85016'
+                        country: US
+                    owner:
+                      id: own_3Lp9xQ
+                      name: Maria Lopez
+                      email: maria@sonorancoffee.example
+                      phone: '+16025550142'
+                    requirements:
+                      - id: req_01
+                        type: owner_identity_document
+                        status: missing
+                      - id: req_02
+                        type: business_license
+                        status: missing
+                      - id: req_03
+                        type: bank_account_verification
+                        status: missing
+                    status_history:
+                      - status: draft
+                        at: '2026-11-23T18:00:00Z'
+                    created_at: '2026-11-23T18:00:00Z'
+                    updated_at: '2026-11-23T18:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Application already exists for this tax ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    error:
+                      code: DUPLICATE_APPLICATION
+                      message: An application already exists for this tax ID.
+                      details:
+                        - existing_application_id: app_8Kq2mZ4tR7
+                      request_id: rq_7Hc1aV
+        '422':
+          description: Idempotency-Key reused with a different body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    error:
+                      code: IDEMPOTENCY_CONFLICT
+                      message: The Idempotency-Key was already used with a different request body.
+                      request_id: rq_9Kd3bW
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/merchant-applications/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+
+    get:
+      summary: Get an application
+      description: Returns the full application object including status history.
+      operationId: getMerchantApplication
+      tags:
+        - Applications
+      responses:
+        '200':
+          description: The application
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+              examples:
+                default:
+                  summary: Application in draft with one document received
+                  value:
+                    id: app_8Kq2mZ4tR7
+                    status: draft
+                    status_reason: null
+                    business:
+                      legal_name: Sonoran Coffee Roasters LLC
+                      dba_name: Sonoran Coffee
+                      tax_id: '***-**-6789'
+                      business_type: llc
+                      mcc: '5814'
+                      address:
+                        line1: 123 E Camelback Rd
+                        city: Phoenix
+                        state: AZ
+                        postal_code: '85016'
+                        country: US
+                    owner:
+                      id: own_3Lp9xQ
+                      name: Maria Lopez
+                      email: maria@sonorancoffee.example
+                      phone: '+16025550142'
+                    requirements:
+                      - id: req_01
+                        type: owner_identity_document
+                        status: received
+                      - id: req_02
+                        type: business_license
+                        status: missing
+                      - id: req_03
+                        type: bank_account_verification
+                        status: missing
+                    status_history:
+                      - status: draft
+                        at: '2026-11-23T18:00:00Z'
+                    created_at: '2026-11-23T18:00:00Z'
+                    updated_at: '2026-11-23T18:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/merchant-applications/{id}/documents:
+    post:
+      summary: Upload a document
+      description: >
+        Uploads one document against one requirement. Verification runs in the
+        background; response is 202 Accepted.
+      operationId: uploadDocument
+      tags:
+        - Documents
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadDocumentRequest'
+      responses:
+        '202':
+          description: Document received; verification in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+              examples:
+                default:
+                  summary: Document accepted for verification
+                  value:
+                    id: doc_6Tn4rW
+                    application_id: app_8Kq2mZ4tR7
+                    requirement_id: req_01
+                    status: received
+                    submitted_at: '2026-11-23T18:45:00Z'
+        '400':
+          description: Unsupported document type or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    error:
+                      code: UNSUPPORTED_DOCUMENT_TYPE
+                      message: The provided document type is not accepted for this requirement.
+                      request_id: rq_2Mn8cX
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Application not in draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    error:
+                      code: INVALID_STATE
+                      message: Documents can only be uploaded to applications in draft status.
+                      request_id: rq_4Pq1dY
+        '413':
+          description: File too large (max 10 MB)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    error:
+                      code: FILE_TOO_LARGE
+                      message: The uploaded file exceeds the 10 MB limit.
+                      request_id: rq_5Rs2eZ
+        '415':
+          description: Unsupported file type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      message: Only JPEG, PNG, and PDF files are accepted.
+                      request_id: rq_6Tu3fA
+
+  /v1/merchant-applications/{id}/submit:
+    post:
+      summary: Submit an application
+      description: >
+        Moves a complete draft to submitted and starts bank validation.
+        No request body. Requires an Idempotency-Key.
+      operationId: submitMerchantApplication
+      tags:
+        - Applications
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Application submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmitResponse'
+              examples:
+                default:
+                  summary: Application successfully submitted
+                  value:
+                    id: app_8Kq2mZ4tR7
+                    status: submitted
+                    submitted_at: '2026-11-23T19:00:00Z'
+                    next_step: Bank validation usually completes within 2 business days.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    error:
+                      code: ALREADY_SUBMITTED
+                      message: This application has already been submitted.
+                      request_id: rq_8Vw5hC
+        '422':
+          description: Requirements not complete
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                default:
+                  value:
+                    error:
+                      code: REQUIREMENTS_INCOMPLETE
+                      message: No requirement may be missing or failed.
+                      details:
+                        - type: requirement
+                          status: missing
+                          reason: DOCUMENT_NOT_UPLOADED
+                          requirement_id: req_02
+                      request_id: rq_9Xz6iD
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: JWT issued by the bank's identity service.
+
+  parameters:
+    ApplicationId:
+      name: id
+      in: path
+      required: true
+      description: Prefixed application ID
+      schema:
+        type: string
+        example: app_8Kq2mZ4tR7
+
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique client-chosen value; retrying with the same key replays the original response.
+      schema:
+        type: string
+        example: 4f1c2b9e-7a3d-4e21-9b8a-1d2e3f4a5b6c
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            default:
+              value:
+                error:
+                  code: UNAUTHORIZED
+                  message: A valid Bearer token is required.
+                  request_id: rq_1Ab2cD
+
+    Forbidden:
+      description: Token does not have permission for this resource
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            default:
+              value:
+                error:
+                  code: FORBIDDEN
+                  message: You do not have permission to access this resource.
+                  request_id: rq_2Bc3dE
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            default:
+              value:
+                error:
+                  code: NOT_FOUND
+                  message: The requested resource was not found.
+                  request_id: rq_3Cd4eF
+
+    BadRequest:
+      description: Invalid request parameters or body
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            default:
+              value:
+                error:
+                  code: VALIDATION_FAILED
+                  message: One or more fields are invalid.
+                  details:
+                    - field: business.tax_id
+                      issue: Must be a 9-digit EIN.
+                  request_id: rq_4De5fG
+            invalid_website_url:
+            invalid_website_url:
+              summary: website_url is not a valid URL (added in v1.1.0)
+              value:
+                error:
+                  code: VALIDATION_FAILED
+                  message: One or more fields are invalid.
+                  details:
+                    - field: business.website_url
+                      issue: Must be a valid URL.
+                  request_id: rq_6Fg7hI
+
+    RateLimited:
+      description: Too many requests
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            default:
+              value:
+                error:
+                  code: RATE_LIMITED
+                  message: Too many requests. Please retry after a short delay.
+                  request_id: rq_5Ef6gH
+
+  schemas:
+
+    ApplicationStatus:
+      type: string
+      enum:
+        - draft
+        - submitted
+        - in_review
+        - rejected
+        - accepted
+        - declined
+        - active
+
+    Address:
+      type: object
+      properties:
+        line1:
+          type: string
+          example: 123 E Camelback Rd
+        city:
+          type: string
+          example: Phoenix
+        state:
+          type: string
+          example: AZ
+        postal_code:
+          type: string
+          example: '85016'
+        country:
+          type: string
+          example: US
+      required:
+        - line1
+        - city
+        - state
+        - postal_code
+        - country
+
+    BusinessInput:
+      type: object
+      properties:
+        legal_name:
+          type: string
+          example: Sonoran Coffee Roasters LLC
+        dba_name:
+          type: string
+          example: Sonoran Coffee
+        tax_id:
+          type: string
+          description: 9-digit EIN.
+          pattern: '^\d{9}$'
+          example: '861236789'
+        business_type:
+          type: string
+          enum:
+            - llc
+            - sole_proprietor
+            - corporation
+            - partnership
+        mcc:
+          type: string
+          pattern: '^\d{4}$'
+          example: '5814'
+        website_url:
+          type: string
+          format: uri
+          description: Optional business website URL.
+          example: 'https://www.sonorancoffee.example'
+        address:
+          $ref: '#/components/schemas/Address'
+      required:
+        - legal_name
+        - tax_id
+        - business_type
+        - mcc
+        - address
+
+    BusinessResponse:
+      type: object
+      description: Business details as returned by the API. tax_id is masked.
+      properties:
+        legal_name:
+          type: string
+          example: Sonoran Coffee Roasters LLC
+        dba_name:
+          type: string
+          example: Sonoran Coffee
+        tax_id:
+          type: string
+          description: Masked EIN.
+          pattern: '^\*{3}-\*{2}-\d{4}$'
+          example: '***-**-6789'
+        business_type:
+          type: string
+          enum:
+            - llc
+            - sole_proprietor
+            - corporation
+            - partnership
+        mcc:
+          type: string
+          pattern: '^\d{4}$'
+          example: '5814'
+        website_url:
+          type: string
+          format: uri
+          example: 'https://www.sonorancoffee.example'
+        address:
+          $ref: '#/components/schemas/Address'
+      required:
+        - legal_name
+        - tax_id
+        - business_type
+        - mcc
+        - address
+
+    OwnerInput:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Maria Lopez
+        email:
+          type: string
+          format: email
+          example: maria@sonorancoffee.example
+        phone:
+          type: string
+          example: '+16025550142'
+      required:
+        - name
+        - email
+        - phone
+
+    OwnerResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: own_3Lp9xQ
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - phone
+
+    Requirement:
+      type: object
+      properties:
+        id:
+          type: string
+          example: req_01
+        type:
+          type: string
+          enum:
+            - owner_identity_document
+            - business_license
+            - bank_account_verification
+        status:
+          type: string
+          enum:
+            - missing
+            - received
+            - verified
+            - failed
+        reason:
+          type: string
+          example: IMAGE_UNREADABLE
+      required:
+        - id
+        - type
+        - status
+
+    StatusHistoryEntry:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        reason:
+          type: string
+        at:
+          type: string
+          format: date-time
+      required:
+        - status
+        - at
+
+    Application:
+      type: object
+      properties:
+        id:
+          type: string
+          example: app_8Kq2mZ4tR7
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        status_reason:
+          type: ['string', 'null']
+          example: RETURNED_FOR_CORRECTION
+        business:
+          $ref: '#/components/schemas/BusinessResponse'
+        owner:
+          $ref: '#/components/schemas/OwnerResponse'
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Requirement'
+        status_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusHistoryEntry'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - status
+        - business
+        - owner
+        - requirements
+        - created_at
+        - updated_at
+
+    ApplicationSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          example: app_8Kq2mZ4tR7
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        legal_name:
+          type: string
+          example: Sonoran Coffee Roasters LLC
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - status
+        - legal_name
+        - updated_at
+
+    ApplicationListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationSummary'
+        has_more:
+          type: boolean
+        next_cursor:
+          type: ['string', 'null']
+      required:
+        - data
+        - has_more
+
+    CreateApplicationRequest:
+      type: object
+      properties:
+        business:
+          $ref: '#/components/schemas/BusinessInput'
+        owner:
+          $ref: '#/components/schemas/OwnerInput'
+      required:
+        - business
+        - owner
+
+    UploadDocumentRequest:
+      type: object
+      properties:
+        requirement_id:
+          type: string
+          example: req_01
+        document_type:
+          type: string
+          enum:
+            - drivers_license
+            - passport
+            - business_license
+            - voided_check
+        document_file:
+          type: string
+          format: binary
+          description: JPEG, PNG or PDF; max 10 MB
+      required:
+        - requirement_id
+        - document_type
+        - document_file
+
+    DocumentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: doc_6Tn4rW
+        application_id:
+          type: string
+          example: app_8Kq2mZ4tR7
+        requirement_id:
+          type: string
+          example: req_01
+        status:
+          type: string
+          enum:
+            - received
+            - verified
+            - failed
+        submitted_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - application_id
+        - requirement_id
+        - status
+        - submitted_at
+
+    SubmitResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          example: app_8Kq2mZ4tR7
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        submitted_at:
+          type: string
+          format: date-time
+        next_step:
+          type: string
+          example: Bank validation usually completes within 2 business days.
+      required:
+        - id
+        - status
+        - submitted_at
+
+    ErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+          description: The field that caused the error (for validation errors).
+        issue:
+          type: string
+          description: A short description of the issue.
+        type:
+          type: string
+          description: The type of entity that caused the error (e.g. requirement).
+        status:
+          type: string
+          description: The current status of the entity referenced in the error.
+        reason:
+          type: string
+          description: Machine-readable reason code (e.g. DOCUMENT_NOT_UPLOADED).
+        requirement_id:
+          type: string
+          description: The requirement ID related to the error, if applicable.
+        existing_application_id:
+          type: string
+          description: ID of a conflicting existing application, if applicable.
+
+    ErrorEnvelope:
+      type: object
+      properties:
+        code:
+          type: string
+          example: VALIDATION_FAILED
+        message:
+          type: string
+          example: One or more fields are invalid.
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+        request_id:
+          type: string
+          example: rq_7Hc1aV
+      required:
+        - code
+        - message
+        - request_id
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorEnvelope'
+      required:
+        - error
