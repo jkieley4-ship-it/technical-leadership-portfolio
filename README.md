@@ -15,3 +15,4 @@ I'm a digital product executive learning to build software products hands-on wit
 
 ## Tools I'm using
 VS Code · GitHub · OpenAPI · Prism (API mocking) · REST Client
+*Last updated: December 2026*
