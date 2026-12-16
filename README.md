@@ -1,2 +1,17 @@
 # technical-leadership-portfolio
-Repository for Claude Lessons
+# Technical Leadership Portfolio · JJ Kieley
+
+I'm a digital product executive learning to build software products hands-on with AI, and to lead teams of product builders who work that way. This repository holds the working evidence: specs, tests and tools I've built myself.
+
+## Capstone projects
+- **Merchant Onboarding Tool:** a self-service flow for merchants to apply, upload documents and submit for approval. *In progress.*
+- **Delivery Insights:** an analytics tool that shows technology executives how well each technology group is delivering. *Starts Week 13.*
+
+## Weekly work
+| Week | Folder | What it shows |
+| --- | --- | --- |
+| 2 | [week-02-api-design](week-02-api-design) | OpenAPI spec for the merchant onboarding API: 5 endpoints, error codes and examples |
+| 3 | [week-03-api-testing](week-03-api-testing) | 12 API test cases run against a local mock of that spec, with results and findings |
+
+## Tools I'm using
+VS Code · GitHub · OpenAPI · Prism (API mocking) · REST Client

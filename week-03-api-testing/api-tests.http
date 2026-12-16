@@ -1,0 +1,164 @@
+# Week 3 · Merchant Onboarding API test cases
+# Run against the Prism mock of week-02-api-design/openapi.yaml
+# Start the mock first (in the VS Code terminal, from the repository folder):
+#   npx @stoplight/prism-cli mock week-02-api-design/openapi.yaml
+# Then click "Send Request" above each test.
+#
+# "Prefer: code=..." asks the mock to return one of the documented error
+# responses. The mock has no real data, so this is how you check that each
+# documented error exists and matches the contract.
+
+@baseUrl = http://127.0.0.1:4010
+@token = test-token
+@appId = app_8Kq2mZ4tR7
+
+### TC-01 · Create an application (expect 201)
+POST {{baseUrl}}/v1/merchant-applications
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{
+  "business": {
+    "legal_name": "Sonoran Coffee Roasters LLC",
+    "dba_name": "Sonoran Coffee",
+    "tax_id": "861236789",
+    "business_type": "llc",
+    "mcc": "5814",
+    "website_url": "https://www.sonorancoffee.example",
+    "address": {
+      "line1": "123 E Camelback Rd",
+      "city": "Phoenix",
+      "state": "AZ",
+      "postal_code": "85016",
+      "country": "US"
+    }
+  },
+  "owner": {
+    "name": "Maria Lopez",
+    "email": "maria@sonorancoffee.example",
+    "phone": "+16025550142"
+  }
+}
+
+### TC-02 · Create without a token (expect 401)
+POST {{baseUrl}}/v1/merchant-applications
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{
+  "business": {
+    "legal_name": "Sonoran Coffee Roasters LLC",
+    "tax_id": "861236789",
+    "business_type": "llc",
+    "mcc": "5814",
+    "address": { "line1": "123 E Camelback Rd", "city": "Phoenix", "state": "AZ", "postal_code": "85016", "country": "US" }
+  },
+  "owner": { "name": "Maria Lopez", "email": "maria@sonorancoffee.example", "phone": "+16025550142" }
+}
+
+### TC-03 · Create with legal_name missing (expect 400 VALIDATION_FAILED)
+POST {{baseUrl}}/v1/merchant-applications
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{
+  "business": {
+    "tax_id": "861236789",
+    "business_type": "llc",
+    "mcc": "5814",
+    "address": { "line1": "123 E Camelback Rd", "city": "Phoenix", "state": "AZ", "postal_code": "85016", "country": "US" }
+  },
+  "owner": { "name": "Maria Lopez", "email": "maria@sonorancoffee.example", "phone": "+16025550142" }
+}
+
+### TC-04 · Duplicate tax ID (expect 409 DUPLICATE_APPLICATION)
+POST {{baseUrl}}/v1/merchant-applications
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+Prefer: code=409
+
+{
+  "business": {
+    "legal_name": "Sonoran Coffee Roasters LLC",
+    "tax_id": "861236789",
+    "business_type": "llc",
+    "mcc": "5814",
+    "address": { "line1": "123 E Camelback Rd", "city": "Phoenix", "state": "AZ", "postal_code": "85016", "country": "US" }
+  },
+  "owner": { "name": "Maria Lopez", "email": "maria@sonorancoffee.example", "phone": "+16025550142" }
+}
+
+### TC-05 · Get an application (expect 200, tax ID masked)
+GET {{baseUrl}}/v1/merchant-applications/{{appId}}
+Authorization: Bearer {{token}}
+
+### TC-06 · Get an application that doesn't exist (expect 404 NOT_FOUND)
+GET {{baseUrl}}/v1/merchant-applications/app_0000000000
+Authorization: Bearer {{token}}
+Prefer: code=404
+
+### TC-07 · Upload a document (expect 202, status received)
+# Put any small PDF in this folder and name it sample.pdf
+POST {{baseUrl}}/v1/merchant-applications/{{appId}}/documents
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$guid}}
+Content-Type: multipart/form-data; boundary=----Week3Boundary
+
+------Week3Boundary
+Content-Disposition: form-data; name="requirement_id"
+
+req_01
+------Week3Boundary
+Content-Disposition: form-data; name="document_type"
+
+passport
+------Week3Boundary
+Content-Disposition: form-data; name="document_file"; filename="sample.pdf"
+Content-Type: application/pdf
+
+< ./sample.pdf
+------Week3Boundary--
+
+### TC-08 · Upload a file that's too large (expect 413 FILE_TOO_LARGE)
+POST {{baseUrl}}/v1/merchant-applications/{{appId}}/documents
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$guid}}
+Prefer: code=413
+Content-Type: multipart/form-data; boundary=----Week3Boundary
+
+------Week3Boundary
+Content-Disposition: form-data; name="requirement_id"
+
+req_01
+------Week3Boundary
+Content-Disposition: form-data; name="document_type"
+
+passport
+------Week3Boundary
+Content-Disposition: form-data; name="document_file"; filename="sample.pdf"
+Content-Type: application/pdf
+
+< ./sample.pdf
+------Week3Boundary--
+
+### TC-09 · Submit the application (expect 202, status submitted)
+POST {{baseUrl}}/v1/merchant-applications/{{appId}}/submit
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$guid}}
+
+### TC-10 · Submit with requirements outstanding (expect 422 REQUIREMENTS_INCOMPLETE)
+POST {{baseUrl}}/v1/merchant-applications/{{appId}}/submit
+Authorization: Bearer {{token}}
+Idempotency-Key: {{$guid}}
+Prefer: code=422
+
+### TC-11 · List draft applications, two per page (expect 200)
+GET {{baseUrl}}/v1/merchant-applications?status=draft&limit=2
+Authorization: Bearer {{token}}
+
+### TC-12 · List with limit above the maximum of 100 (expect 400 VALIDATION_FAILED)
+GET {{baseUrl}}/v1/merchant-applications?limit=500
+Authorization: Bearer {{token}}
