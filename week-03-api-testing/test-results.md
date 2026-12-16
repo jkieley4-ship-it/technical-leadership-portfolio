@@ -25,3 +25,5 @@ Test file: `api-tests.http` (VS Code REST Client).
 - A mock tests shape, not behaviour (the filter in TC-11).
 - The UI prevents mistakes; the API enforces the rules (TC-10).
 - A mock can prove that the format of an HTTP request complies with the API contract of the receiving API. 
+## Local copy vs. GitHub copy
+There are two copies of my repository: one on my laptop and one on GitHub. They only match when I sync them. **Commit** saves a snapshot on my laptop, **push** sends my snapshots up to GitHub, and **pull** brings down changes made on GitHub. Fetch checks for changes without applying them.
