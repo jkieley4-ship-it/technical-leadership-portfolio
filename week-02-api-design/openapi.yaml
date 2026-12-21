@@ -520,7 +520,6 @@ components:
                       issue: Must be a 9-digit EIN.
                   request_id: rq_4De5fG
             invalid_website_url:
-            invalid_website_url:
               summary: website_url is not a valid URL (added in v1.1.0)
               value:
                 error:
