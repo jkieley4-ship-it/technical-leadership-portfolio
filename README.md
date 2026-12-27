@@ -1,5 +1,6 @@
 # technical-leadership-portfolio
 # Technical Leadership Portfolio · JJ Kieley
+**Live:** [Merchant Onboarding API guide](https://jkieley4-ship-it.github.io/technical-leadership-portfolio/)
 
 I'm a digital product executive learning to build software products hands-on with AI, and to lead teams of product builders who work that way. This repository holds the working evidence: specs, tests and tools I've built myself.
 
@@ -12,6 +13,7 @@ I'm a digital product executive learning to build software products hands-on wit
 | --- | --- | --- |
 | 2 | [week-02-api-design](week-02-api-design) | OpenAPI spec for the merchant onboarding API: 5 endpoints, error codes and examples |
 | 3 | [week-03-api-testing](week-03-api-testing) | 12 API test cases run against a local mock of that spec, with results and findings |
+| 4 | [docs](docs) · [live site](https://jkieley4-ship-it.github.io/technical-leadership-portfolio/) | Plain-language API guide built with GitHub Copilot from the spec, reviewed and published with GitHub Pages |
 
 ## Tools I'm using
 VS Code · GitHub · OpenAPI · Prism (API mocking) · REST Client
