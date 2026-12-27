@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merchant Onboarding API | Example Bank</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2939;
+      --muted: #526174;
+      --paper: #f4f7fb;
+      --card: #fff;
+      --line: #d9e1eb;
+      --blue: #244f91;
+      --blue-soft: #edf4ff;
+      --green: #17684f;
+      --green-soft: #eaf6f0;
+      --orange: #85530a;
+      --orange-soft: #fff5df;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+
+    .page {
+      width: min(940px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 32px 0 64px;
+    }
+
+    header, section {
+      margin-bottom: 20px;
+      padding: 24px clamp(18px, 4vw, 32px);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+    }
+
+    header {
+      padding-top: 32px;
+      padding-bottom: 32px;
+      border-top: 5px solid var(--blue);
+    }
+
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { margin: 0 0 12px; font-size: clamp(2rem, 6vw, 3rem); }
+    h2 { margin: 0 0 14px; font-size: 1.5rem; }
+    h3 { margin: 20px 0 8px; font-size: 1.05rem; }
+    p { margin: 8px 0 14px; }
+    ul { margin: 8px 0 14px; padding-left: 22px; }
+    li { margin: 4px 0; }
+
+    .intro, .muted { color: var(--muted); }
+    .intro { max-width: 720px; font-size: 1.1rem; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .step {
+      min-height: 130px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fbfcfe;
+    }
+
+    .step b {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--blue);
+    }
+
+    .endpoint {
+      margin: 12px 0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f0f3f8;
+      font: 600 0.96rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .method {
+      display: inline-block;
+      min-width: 54px;
+      margin-right: 8px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--blue);
+      color: #fff;
+      text-align: center;
+      font: 700 0.75rem/1.6 Arial, sans-serif;
+      vertical-align: 1px;
+    }
+
+    .inputs {
+      border-left: 3px solid var(--blue);
+      padding-left: 14px;
+    }
+
+    code {
+      border-radius: 4px;
+      background: #edf0f5;
+      padding: 1px 5px;
+      font-size: 0.94em;
+    }
+
+    .responses {
+      display: grid;
+      gap: 8px;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 10px 12px;
+      font-weight: 650;
+      list-style: none;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+    summary::before {
+      content: "+";
+      display: inline-block;
+      width: 20px;
+      color: var(--muted);
+    }
+    details[open] summary::before { content: "\2212"; }
+
+    .response-copy {
+      padding: 10px 14px 12px 32px;
+      border-top: 1px solid var(--line);
+    }
+
+    .success-tag, .error-tag {
+      display: inline-block;
+      margin-right: 7px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .success-tag {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .error-tag {
+      color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .response-toggle {
+      margin: 0 0 12px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--blue);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .gaps {
+      border-left: 3px solid #9a6a18;
+      padding-left: 14px;
+    }
+
+    @media (max-width: 650px) {
+      .page { padding-top: 16px; }
+      .flow { grid-template-columns: 1fr; }
+      .step { min-height: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header id="top">
+      <p class="muted">Example Bank · Product guide</p>
+      <h1>Merchant Onboarding API</h1>
+      <p class="intro">
+        This API helps businesses apply to use Example Bank's payment platform.
+        Merchants provide business and owner details, supply supporting documents,
+        and submit the application for bank validation.
+      </p>
+      <p>
+        Merchants use it to create and check their applications. Bank operations
+        users can list applications across merchants when using an operations token.
+      </p>
+    </header>
+
+    <section id="flow">
+      <h2>The onboarding flow</h2>
+      <div class="flow">
+        <div class="step">
+          <b>1. Create application</b>
+          Provide the required business and owner details. The application starts as a draft.
+        </div>
+        <div class="step">
+          <b>2. Upload documents</b>
+          Attach documents to the application requirements. Document verification runs in the background.
+        </div>
+        <div class="step">
+          <b>3. Submit</b>
+          Submit a complete draft to start bank validation.
+        </div>
+      </div>
+    </section>
+
+    <section id="access">
+      <h2>Authentication and safe retries</h2>
+      <h3>Authentication</h3>
+      <p>
+        Every request needs a Bearer token, a credential issued by the bank's
+        identity service. A merchant token sees that merchant's applications;
+        an operations token can see all applications.
+      </p>
+      <p class="muted">How long a token remains valid: Not yet defined.</p>
+
+      <h3>Idempotency</h3>
+      <p>
+        Creating an application, uploading a document, and submitting an
+        application each require an <code>Idempotency-Key</code> header. It is
+        a unique value chosen by the caller. If the caller retries with the
+        same key, the API replays the original response.
+      </p>
+      <p>
+        For application creation, using the same key with a different request
+        body returns <code>IDEMPOTENCY_CONFLICT</code>.
+      </p>
+      <p class="muted">Key format and how long keys are kept: Not yet defined.</p>
+    </section>
+
+    <section id="list">
+      <h2>1. List applications</h2>
+      <div class="endpoint"><span class="method">GET</span>/v1/merchant-applications</div>
+      <p><strong>Purpose:</strong> See a page of application summaries, with optional filtering and pagination.</p>
+      <h3>Required inputs</h3>
+      <ul class="inputs">
+        <li>A Bearer token. No request body is required.</li>
+      </ul>
+      <h3>Optional inputs</h3>
+      <ul>
+        <li><code>status</code>: filter by draft, submitted, in_review, rejected, accepted, declined, or active.</li>
+        <li><code>limit</code>: results per page, 1–100; default is 20.</li>
+        <li><code>cursor</code>: the cursor returned from the previous page, to get the next page.</li>
+        <li><code>scope</code>: <code>mine</code> (default) or <code>all</code>. Operations tokens may request <code>all</code>.</li>
+      </ul>
+      <h3>Possible responses</h3>
+      <div class="responses">
+        <details><summary><span class="success-tag">200</span>Applications returned</summary><div class="response-copy">No error code. Returns a page of application summaries and pagination information.</div></details>
+        <details><summary><span class="error-tag">400 · VALIDATION_FAILED</span></summary><div class="response-copy">The request or one or more query parameters are invalid.</div></details>
+        <details><summary><span class="error-tag">401 · UNAUTHORIZED</span></summary><div class="response-copy">The Bearer token is missing or invalid.</div></details>
+        <details><summary><span class="error-tag">403 · FORBIDDEN</span></summary><div class="response-copy">The token does not have permission to access the requested applications.</div></details>
+      </div>
+    </section>
+
+    <section id="create">
+      <h2>2. Create an application</h2>
+      <div class="endpoint"><span class="method">POST</span>/v1/merchant-applications</div>
+      <p><strong>Purpose:</strong> Create a new draft application and its empty requirements checklist.</p>
+      <h3>Required inputs</h3>
+      <ul class="inputs">
+        <li>A Bearer token and an <code>Idempotency-Key</code> header.</li>
+        <li>JSON request body with <code>business</code> and <code>owner</code>:
+          <ul>
+            <li>Business: <code>legal_name</code>, <code>tax_id</code> (9-digit EIN), <code>business_type</code> (llc, sole_proprietor, corporation, or partnership), <code>mcc</code> (4 digits), and <code>address</code>.</li>
+            <li>Address: <code>line1</code>, <code>city</code>, <code>state</code>, <code>postal_code</code>, and <code>country</code>.</li>
+            <li>Owner: <code>name</code>, <code>email</code>, and <code>phone</code>.</li>
+          </ul>
+        </li>
+      </ul>
+      <h3>Optional inputs</h3>
+      <ul>
+        <li><code>dba_name</code> and <code>website_url</code> (a valid URL).</li>
+      </ul>
+      <h3>Possible responses</h3>
+      <div class="responses">
+        <details><summary><span class="success-tag">201</span>Draft application created</summary><div class="response-copy">No error code. Returns the new application and its requirements.</div></details>
+        <details><summary><span class="error-tag">400 · VALIDATION_FAILED</span></summary><div class="response-copy">One or more submitted fields are invalid, for example the tax ID or website URL.</div></details>
+        <details><summary><span class="error-tag">401 · UNAUTHORIZED</span></summary><div class="response-copy">The Bearer token is missing or invalid.</div></details>
+        <details><summary><span class="error-tag">409 · DUPLICATE_APPLICATION</span></summary><div class="response-copy">An application already exists for this tax ID. The response includes the existing application ID.</div></details>
+        <details><summary><span class="error-tag">422 · IDEMPOTENCY_CONFLICT</span></summary><div class="response-copy">This idempotency key was already used with a different request body.</div></details>
+        <details><summary><span class="error-tag">429 · RATE_LIMITED</span></summary><div class="response-copy">Too many requests were made. Retry after a short delay.</div></details>
+      </div>
+    </section>
+
+    <section id="get">
+      <h2>3. Get an application</h2>
+      <div class="endpoint"><span class="method">GET</span>/v1/merchant-applications/{id}</div>
+      <p><strong>Purpose:</strong> View one application, including its requirements and status history.</p>
+      <h3>Required inputs</h3>
+      <ul class="inputs">
+        <li>A Bearer token.</li>
+        <li><code>id</code> in the path: the prefixed application ID.</li>
+        <li>No request body is required.</li>
+      </ul>
+      <h3>Possible responses</h3>
+      <div class="responses">
+        <details><summary><span class="success-tag">200</span>Application returned</summary><div class="response-copy">No error code. Returns the full application, including status history.</div></details>
+        <details><summary><span class="error-tag">401 · UNAUTHORIZED</span></summary><div class="response-copy">The Bearer token is missing or invalid.</div></details>
+        <details><summary><span class="error-tag">403 · FORBIDDEN</span></summary><div class="response-copy">The token does not have permission to view this application.</div></details>
+        <details><summary><span class="error-tag">404 · NOT_FOUND</span></summary><div class="response-copy">The requested application was not found.</div></details>
+      </div>
+    </section>
+
+    <section id="upload">
+      <h2>4. Upload a document</h2>
+      <div class="endpoint"><span class="method">POST</span>/v1/merchant-applications/{id}/documents</div>
+      <p><strong>Purpose:</strong> Attach one document to one application requirement. Verification happens in the background.</p>
+      <h3>Required inputs</h3>
+      <ul class="inputs">
+        <li>A Bearer token and an <code>Idempotency-Key</code> header.</li>
+        <li><code>id</code> in the path: the prefixed application ID.</li>
+        <li>Multipart form data containing <code>requirement_id</code>, <code>document_type</code>, and <code>document_file</code>.</li>
+        <li><code>document_type</code> must be drivers_license, passport, business_license, or voided_check.</li>
+        <li>The file must be JPEG, PNG, or PDF and no larger than 10 MB.</li>
+      </ul>
+      <h3>Possible responses</h3>
+      <div class="responses">
+        <details><summary><span class="success-tag">202</span>Document received</summary><div class="response-copy">No error code. The document was accepted and verification is in progress.</div></details>
+        <details><summary><span class="error-tag">400 · UNSUPPORTED_DOCUMENT_TYPE</span></summary><div class="response-copy">The document type is not accepted for this requirement, or the request is invalid.</div></details>
+        <details><summary><span class="error-tag">401 · UNAUTHORIZED</span></summary><div class="response-copy">The Bearer token is missing or invalid.</div></details>
+        <details><summary><span class="error-tag">404 · NOT_FOUND</span></summary><div class="response-copy">The requested resource was not found.</div></details>
+        <details><summary><span class="error-tag">409 · INVALID_STATE</span></summary><div class="response-copy">Documents can only be uploaded to an application that is still in draft status.</div></details>
+        <details><summary><span class="error-tag">413 · FILE_TOO_LARGE</span></summary><div class="response-copy">The uploaded file exceeds the 10 MB limit.</div></details>
+        <details><summary><span class="error-tag">415 · UNSUPPORTED_MEDIA_TYPE</span></summary><div class="response-copy">The file is not a JPEG, PNG, or PDF.</div></details>
+      </div>
+    </section>
+
+    <section id="submit">
+      <h2>5. Submit an application</h2>
+      <div class="endpoint"><span class="method">POST</span>/v1/merchant-applications/{id}/submit</div>
+      <p><strong>Purpose:</strong> Move a complete draft to submitted and start bank validation.</p>
+      <h3>Required inputs</h3>
+      <ul class="inputs">
+        <li>A Bearer token and an <code>Idempotency-Key</code> header.</li>
+        <li><code>id</code> in the path: the prefixed application ID.</li>
+        <li>No request body is required.</li>
+      </ul>
+      <h3>Possible responses</h3>
+      <div class="responses">
+        <details><summary><span class="success-tag">202</span>Application submitted</summary><div class="response-copy">The application moves to submitted. Expected timeframe: Not yet defined.</div></details>
+        <details><summary><span class="error-tag">401 · UNAUTHORIZED</span></summary><div class="response-copy">The Bearer token is missing or invalid.</div></details>
+        <details><summary><span class="error-tag">404 · NOT_FOUND</span></summary><div class="response-copy">The requested application was not found.</div></details>
+        <details><summary><span class="error-tag">409 · ALREADY_SUBMITTED</span></summary><div class="response-copy">This application has already been submitted.</div></details>
+        <details><summary><span class="error-tag">422 · REQUIREMENTS_INCOMPLETE</span></summary><div class="response-copy">At least one requirement is missing or failed; all requirements must avoid those statuses before submission.</div></details>
+      </div>
+    </section>
+
+    <section id="not-defined">
+      <h2>Not yet defined in the spec</h2>
+      <ul class="gaps">
+        <li>How long authentication tokens remain valid.</li>
+        <li>The required format or retention period for idempotency keys.</li>
+        <li>The expected validation timeframe.</li>
+        <li>Detailed rules the bank uses to validate applications and documents.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const toggle = document.createElement("button");
+    toggle.className = "response-toggle";
+    toggle.type = "button";
+    toggle.textContent = "Expand all response details";
+    toggle.setAttribute("aria-expanded", "false");
+    document.querySelector("#list").before(toggle);
+
+    toggle.addEventListener("click", function () {
+      const details = document.querySelectorAll(".responses details");
+      const expand = toggle.getAttribute("aria-expanded") !== "true";
+      details.forEach(function (item) {
+        item.open = expand;
+      });
+      toggle.setAttribute("aria-expanded", String(expand));
+      toggle.textContent = expand ? "Collapse all response details" : "Expand all response details";
+    });
+  </script>
+</body>
+</html>
