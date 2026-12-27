@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merchant Onboarding API</title>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #5f6b7a;
+      --paper: #f7f8fb;
+      --card: #ffffff;
+      --line: #dde3ec;
+      --blue: #2855a3;
+      --blue-light: #edf3ff;
+      --green: #16735a;
+      --green-light: #eaf7f1;
+      --amber: #8a5a10;
+      --amber-light: #fff6df;
+      --red: #a33a3a;
+      --red-light: #fdeeee;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.55;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 860px);
+      justify-content: center;
+      gap: 32px;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+
+    nav {
+      position: sticky;
+      top: 24px;
+      align-self: start;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      padding: 16px;
+    }
+
+    nav strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    nav a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 7px 8px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+
+    nav a:hover,
+    nav a:focus {
+      color: var(--blue);
+      background: var(--blue-light);
+    }
+
+    main { min-width: 0; }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    h1, h2, h3 {
+      line-height: 1.2;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 1.55rem;
+    }
+
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .lede {
+      max-width: 680px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .step {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px;
+      background: #fbfcfe;
+    }
+
+    .step-number {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--blue);
+      color: white;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .method-path {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f1f4f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .method {
+      display: inline-block;
+      min-width: 54px;
+      text-align: center;
+      border-radius: 5px;
+      background: var(--green);
+      color: white;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      font-family: Arial, sans-serif;
+    }
+
+    .method.post { background: var(--blue); }
+
+    .purpose {
+      color: var(--muted);
+    }
+
+    ul {
+      padding-left: 21px;
+    }
+
+    .required {
+      border-left: 3px solid var(--blue);
+      padding-left: 12px;
+    }
+
+    .optional {
+      color: var(--muted);
+    }
+
+    .responses {
+      display: grid;
+      gap: 8px;
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 11px 13px;
+      font-weight: 700;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    summary::before {
+      content: "+";
+      display: inline-block;
+      width: 18px;
+      color: var(--muted);
+    }
+
+    details[open] summary::before { content: "-"; }
+
+    .response-body {
+      border-top: 1px solid var(--line);
+      padding: 12px 13px 14px;
+    }
+
+    .status {
+      display: inline-block;
+      margin-right: 8px;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.82rem;
+    }
+
+    .status-success {
+      color: var(--green);
+      background: var(--green-light);
+    }
+
+    .status-client {
+      color: var(--amber);
+      background: var(--amber-light);
+    }
+
+    .status-server {
+      color: var(--red);
+      background: var(--red-light);
+    }
+
+    code {
+      background: #edf0f5;
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .note {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 800px) {
+      .layout {
+        display: block;
+        padding: 16px;
+      }
+
+      nav {
+        position: static;
+        margin-bottom: 16px;
+      }
+
+      .flow {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <nav aria-label="On this page">
+      <strong>On this page</strong>
+      <a href="#overview">Overview</a>
+      <a href="#flow">Onboarding flow</a>
+      <a href="#authentication">Authentication</a>
+      <a href="#idempotency">Idempotency</a>
+      <a href="#list">1. List applications</a>
+      <a href="#create">2. Create application</a>
+      <a href="#get">3. Get application</a>
+      <a href="#upload">4. Upload document</a>
+      <a href="#submit">5. Submit application</a>
+    </nav>
+
+    <main>
+      <header id="overview">
+        <h1>Merchant Onboarding API</h1>
+        <p class="lede">
+          Example Bank's API helps bring businesses onto its payment platform.
+          Merchants and their applications use it to enter business and owner
+          details, provide supporting documents, and submit for bank validation.
+        </p>
+        <p>
+          The API is used by merchants and operations teams. A merchant token
+          can view its own applications, while an operations token can also
+          view applications for all merchants.
+        </p>
+      </header>
+
+      <section class="card" id="flow">
+        <h2>Onboarding flow</h2>
+        <div class="flow">
+          <div class="step">
+            <span class="step-number">1</span>
+            <strong>Create application</strong>
+            <p>Enter the business and owner details to create a draft application.</p>
+          </div>
+          <div class="step">
+            <span class="step-number">2</span>
+            <strong>Upload documents</strong>
+            <p>Add the documents needed for each application requirement.</p>
+          </div>
+          <div class="step">
+            <span class="step-number">3</span>
+            <strong>Submit</strong>
+            <p>Submit the complete draft so the bank can begin validation.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" id="authentication">
+        <h2>Authentication</h2>
+        <p>
+          Every request requires a Bearer token issued by the bank's identity
+          service. The token identifies who is making the request and what that
+          person or system is allowed to access.
+        </p>
+        <p>
+          A merchant token normally sees only its own applications. An operations
+          token can view all applications and can request that scope when listing.
+        </p>
+        <p class="optional">Token lifetime: Not yet defined.</p>
+      </section>
+
+      <section class="card" id="idempotency">
+        <h2>Idempotency</h2>
+        <p>
+          Create, upload, and submit actions require an <code>Idempotency-Key</code>
+          header. This is a unique value chosen by the application.
+        </p>
+        <p>
+          If the same action is retried with the same key, the API replays the
+          original response instead of creating or submitting the item again.
+          Reusing a key with different request information creates a conflict.
+        </p>
+        <p class="optional">Idempotency key format beyond the example: Not yet defined.</p>
+      </section>
+
+      <section class="card" id="list">
+        <h2>1. List applications</h2>
+        <div class="method-path">
+          <span class="method">GET</span>
+          <span>/v1/merchant-applications</span>
+        </div>
+        <p class="purpose">Get a page of application summaries and optionally filter or continue through the result set.</p>
+
+        <h3>Required inputs</h3>
+        <p class="required">A valid Bearer token is required. No request body is needed.</p>
+
+        <h3>Optional inputs</h3>
+        <ul>
+          <li><code>status</code> — filter by application status. Allowed values: draft, submitted, in_review, rejected, accepted, declined, or active.</li>
+          <li><code>limit</code> — number of results per page, from 1 to 100. The default is 20.</li>
+          <li><code>cursor</code> — opaque cursor returned by the previous page.</li>
+          <li><code>scope</code> — <code>mine</code> or <code>all</code>. <code>all</code> is only for operations tokens. The default is <code>mine</code>.</li>
+        </ul>
+
+        <h3>Possible responses</h3>
+        <div class="responses">
+          <details open>
+            <summary><span class="status status-success">200</span> Success: one page of application summaries</summary>
+            <div class="response-body">
+              <strong>No error code.</strong> The response includes applications, whether another page exists, and a cursor when applicable.
+            </div>
+          </details>
+          <details>
+            <summary><span class="status status-client">400</span> <code>VALIDATION_FAILED</code></summary>
+            <div class="response-body">One or more query parameters or the request is invalid.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">401</span> <code>UNAUTHORIZED</code></summary>
+            <div class="response-body">The Bearer token is missing or not valid.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">403</span> <code>FORBIDDEN</code></summary>
+            <div class="response-body">The token is valid, but it does not have permission to access or list these applications.</div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card" id="create">
+        <h2>2. Create application</h2>
+        <div class="method-path">
+          <span class="method post">POST</span>
+          <span>/v1/merchant-applications</span>
+        </div>
+        <p class="purpose">Create a new draft application with business and owner information.</p>
+
+        <h3>Required inputs</h3>
+        <ul class="required">
+          <li>A valid Bearer token.</li>
+          <li>An <code>Idempotency-Key</code> header.</li>
+          <li><code>business</code> information:
+            <ul>
+              <li><code>legal_name</code></li>
+              <li><code>tax_id</code> — a 9-digit EIN</li>
+              <li><code>business_type</code> — llc, sole_proprietor, corporation, or partnership</li>
+              <li><code>mcc</code> — a 4-digit merchant category code</li>
+              <li><code>address</code> — line1, city, state, postal code, and country</li>
+            </ul>
+          </li>
+          <li><code>owner</code> information: name, email, and phone.</li>
+        </ul>
+
+        <h3>Optional inputs</h3>
+        <ul>
+          <li><code>dba_name</code> — the business's trade name.</li>
+          <li><code>website_url</code> — a valid website URL.</li>
+        </ul>
+        <p class="optional">Request body format: JSON.</p>
+
+        <h3>Possible responses</h3>
+        <div class="responses">
+          <details open>
+            <summary><span class="status status-success">201</span> Success: draft application created</summary>
+            <div class="response-body">No error code. The response includes the application and requirements; it also includes the location of the new application.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">400</span> <code>VALIDATION_FAILED</code></summary>
+            <div class="response-body">The submitted fields did not pass validation, such as a tax ID that is not 9 digits or an invalid website URL.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">401</span> <code>UNAUTHORIZED</code></summary>
+            <div class="response-body">The Bearer token is missing or not valid.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">409</span> <code>DUPLICATE_APPLICATION</code></summary>
+            <div class="response-body">An application already exists for the submitted tax ID. The response identifies the existing application.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">422</span> <code>IDEMPOTENCY_CONFLICT</code></summary>
+            <div class="response-body">The Idempotency-Key was already used, but the request body was different.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">429</span> <code>RATE_LIMITED</code></summary>
+            <div class="response-body">Too many requests were made. Wait briefly and retry.</div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card" id="get">
+        <h2>3. Get application</h2>
+        <div class="method-path">
+          <span class="method">GET</span>
+          <span>/v1/merchant-applications/{id}</span>
+        </div>
+        <p class="purpose">Retrieve the full application, including its requirements and status history.</p>
+
+        <h3>Required inputs</h3>
+        <ul class="required">
+          <li>A valid Bearer token.</li>
+          <li><code>id</code> — the prefixed application ID in the path.</li>
+        </ul>
+        <p class="optional">Request body: Not used.</p>
+
+        <h3>Possible responses</h3>
+        <div class="responses">
+          <details open>
+            <summary><span class="status status-success">200</span> Success: full application returned</summary>
+            <div class="response-body">No error code. The response includes business and owner details, requirement status, and status history.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">401</span> <code>UNAUTHORIZED</code></summary>
+            <div class="response-body">The Bearer token is missing or not valid.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">403</span> <code>FORBIDDEN</code></summary>
+            <div class="response-body">The token does not have permission to access this application.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">404</span> <code>NOT_FOUND</code></summary>
+            <div class="response-body">No application was found for the supplied ID.</div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card" id="upload">
+        <h2>4. Upload document</h2>
+        <div class="method-path">
+          <span class="method post">POST</span>
+          <span>/v1/merchant-applications/{id}/documents</span>
+        </div>
+        <p class="purpose">Upload a document for one requirement. Verification happens in the background.</p>
+
+        <h3>Required inputs</h3>
+        <ul class="required">
+          <li>A valid Bearer token.</li>
+          <li><code>id</code> — the prefixed application ID in the path.</li>
+          <li>An <code>Idempotency-Key</code> header.</li>
+          <li><code>requirement_id</code> — the requirement receiving the document.</li>
+          <li><code>document_type</code> — drivers_license, passport, business_license, or voided_check.</li>
+          <li><code>document_file</code> — JPEG, PNG, or PDF; maximum 10 MB.</li>
+        </ul>
+        <p class="optional">Request body format: multipart form data.</p>
+
+        <h3>Possible responses</h3>
+        <div class="responses">
+          <details open>
+            <summary><span class="status status-success">202</span> Success: document received</summary>
+            <div class="response-body">No error code. The file was accepted, and verification is in progress.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">400</span> <code>UNSUPPORTED_DOCUMENT_TYPE</code></summary>
+            <div class="response-body">The document type is not accepted for the selected requirement or the request is invalid.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">401</span> <code>UNAUTHORIZED</code></summary>
+            <div class="response-body">The Bearer token is missing or not valid.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">404</span> <code>NOT_FOUND</code></summary>
+            <div class="response-body">The application or related resource was not found.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">409</span> <code>INVALID_STATE</code></summary>
+            <div class="response-body">Documents can only be uploaded while the application is in draft status.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">413</span> <code>FILE_TOO_LARGE</code></summary>
+            <div class="response-body">The uploaded file exceeds the 10 MB limit.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">415</span> <code>UNSUPPORTED_MEDIA_TYPE</code></summary>
+            <div class="response-body">The file is not a JPEG, PNG, or PDF.</div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card" id="submit">
+        <h2>5. Submit application</h2>
+        <div class="method-path">
+          <span class="method post">POST</span>
+          <span>/v1/merchant-applications/{id}/submit</span>
+        </div>
+        <p class="purpose">Move a complete draft application to submitted and begin bank validation.</p>
+
+        <h3>Required inputs</h3>
+        <ul class="required">
+          <li>A valid Bearer token.</li>
+          <li><code>id</code> — the prefixed application ID in the path.</li>
+          <li>An <code>Idempotency-Key</code> header.</li>
+        </ul>
+        <p class="optional">Request body: Not used.</p>
+
+        <h3>Possible responses</h3>
+        <div class="responses">
+          <details open>
+            <summary><span class="status status-success">202</span> Success: application submitted</summary>
+            <div class="response-body">No error code. Bank validation usually completes within 2 business days.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">401</span> <code>UNAUTHORIZED</code></summary>
+            <div class="response-body">The Bearer token is missing or not valid.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">404</span> <code>NOT_FOUND</code></summary>
+            <div class="response-body">No application was found for the supplied ID.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">409</span> <code>ALREADY_SUBMITTED</code></summary>
+            <div class="response-body">This application has already been submitted.</div>
+          </details>
+          <details>
+            <summary><span class="status status-client">422</span> <code>REQUIREMENTS_INCOMPLETE</code></summary>
+            <div class="response-body">At least one requirement is missing or failed. No requirement may be missing or failed before submission.</div>
+          </details>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll('nav a').forEach(function (link) {
+      link.addEventListener('click', function () {
+        var target = document.querySelector(link.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
